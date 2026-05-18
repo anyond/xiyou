@@ -197,9 +197,9 @@
     "_dstBlendFactor": 4,
     "_color": {
       "__type__": "cc.Color",
-      "r": 70,
-      "g": 61,
-      "b": 61,
+      "r": 46,
+      "g": 42,
+      "b": 45,
       "a": 255
     },
     "_spriteFrame": {
@@ -372,9 +372,9 @@
     "_dstBlendFactor": 4,
     "_color": {
       "__type__": "cc.Color",
-      "r": 177,
-      "g": 37,
-      "b": 37,
+      "r": 214,
+      "g": 48,
+      "b": 52,
       "a": 255
     },
     "_spriteFrame": {

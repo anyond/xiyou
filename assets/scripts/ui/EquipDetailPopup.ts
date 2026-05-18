@@ -1,4 +1,5 @@
 import { _decorator, Button, Component, Label, Node, Widget } from 'cc';
+import { FightHeroSkillModifierProvider } from '../fight/FightHeroSkillModifiers';
 const { ccclass, property } = _decorator;
 
 /**
@@ -105,6 +106,12 @@ export class EquipDetailPopup extends Component {
             this._maskBtn.interactable = this._maskInteractableBeforeOpen;
         }
         this.getLayerRoot().active = false;
+        FightHeroSkillModifierProvider.invalidate();
         console.log('[EquipDetail] 关闭详情');
+    }
+
+    /** 装备实际变更后调用（关闭详情前/后均可），刷新后续技能 resolve。 */
+    static notifyLoadoutChanged() {
+        FightHeroSkillModifierProvider.invalidate();
     }
 }

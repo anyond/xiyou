@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "mode": "dungeon",
+  "_doc": "副本：逐波 waves[]，每波可写死 mobLevel、tierWeights、数量区间；最后一波后可 loopWaves 或 false 结束。与荡妖的「单套规则无限随机波」不同。",
+  "firstWaveSpawnDelaySec": 1.5,
+  "loopWaves": false,
+  "waves": [
+    {
+      "mobLevel": 5,
+      "countMin": 2,
+      "countMax": 2,
+      "nextWaveGapSec": 0.5,
+      "pool": [
+        { "prefabKey": "melee", "weight": 1 },
+        { "prefabKey": "ranged", "weight": 1 }
+      ],
+      "tierWeights": { "Normal": 1, "Elite": 0, "Champion": 0 }
+    },
+    {
+      "mobLevel": 6,
+      "countMin": 1,
+      "countMax": 3,
+      "nextWaveGapSec": 1,
+      "pool": [{ "prefabKey": "melee", "weight": 1 }],
+      "tierWeights": { "Normal": 0.75, "Elite": 0.25, "Champion": 0 }
+    },
+    {
+      "mobLevel": 7,
+      "countMin": 2,
+      "countMax": 4,
+      "nextWaveGapSec": 2,
+      "pool": [
+        { "prefabKey": "ranged", "weight": 2 },
+        { "prefabKey": "melee", "weight": 1 }
+      ],
+      "tierWeights": { "Normal": 0.5, "Elite": 0.35, "Champion": 0.15 }
+    }
+  ]
+}

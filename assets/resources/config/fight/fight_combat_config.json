@@ -1,0 +1,132 @@
+{
+  "version": 2,
+  "combatRules": {
+    "globalSkillCooldownSec": 1,
+    "rangeOrigin": "heroCenter",
+    "damageNumbersShowFullExpected": true,
+    "heroMoveSpeedPxPerSec": 200
+  },
+  "levelMul": {
+    "type": "linear",
+    "base": 1,
+    "incrementPerLevel": 0.06
+  },
+  "tierMul": {
+    "Normal": 1,
+    "Elite": 1.8,
+    "Champion": 3
+  },
+  "mobArchetypes": {
+    "melee": { "baseMaxHp": 100, "baseAtk": 50 },
+    "ranged": { "baseMaxHp": 80, "baseAtk": 40 }
+  },
+  "heroBase": {
+    "baseMaxHp": 500,
+    "baseAtk": 50
+  },
+  "heroBattle": {
+    "maxMp": 100,
+    "initialMp": 0,
+    "baseHastePercent": 0
+  },
+  "skills": [
+    {
+      "id": "hero_001_basic_001",
+      "skillType": "basic",
+      "visualKey": "attack1",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 10, "cooldownSec": 0 },
+      "timing": { "castDurationSec": 0.5, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 100 },
+      "timeline": [{ "atSec": 0.4, "effect": { "type": "damage", "atkMul": 1 } }]
+    },
+    {
+      "id": "hero_001_damage_001",
+      "skillType": "damage",
+      "visualKey": "attack2",
+      "resource": { "mpCost": 40, "mpGainOnComplete": 0, "cooldownSec": 0 },
+      "timing": { "castDurationSec": 2, "recoverySec": 0.1 },
+      "targeting": { "shape": "around", "radiusPx": 100 },
+      "timeline": [
+        { "atSec": 0.3, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 0.7, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 1.1, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 1.5, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 1.9, "effect": { "type": "damage", "atkMul": 0.9 } }
+      ]
+    },
+    {
+      "id": "hero_001_damage_002",
+      "skillType": "damage",
+      "visualKey": "attack2",
+      "resource": { "mpCost": 40, "mpGainOnComplete": 0, "cooldownSec": 0 },
+      "timing": { "castDurationSec": 1, "recoverySec": 0.1 },
+      "targeting": { "shape": "forward", "forwardPx": 1000 },
+      "timeline": [
+        { "atSec": 0.2, "effect": { "type": "damage", "atkMul": 1.1 } },
+        { "atSec": 0.5, "effect": { "type": "damage", "atkMul": 1.2 } },
+        { "atSec": 0.9, "effect": { "type": "damage", "atkMul": 2 } }
+      ]
+    },
+    {
+      "id": "hero_001_move_001",
+      "skillType": "move",
+      "visualKey": "attack1",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 10 },
+      "timing": { "castDurationSec": 0.5, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 100 },
+      "timeline": [
+        {
+          "atSec": 0,
+          "effect": { "type": "move", "distancePx": 200, "speedMul": 2, "pushEnemies": true }
+        },
+        { "atSec": 0.1, "effect": { "type": "damage", "atkMul": 0.3 } },
+        { "atSec": 0.2, "effect": { "type": "damage", "atkMul": 0.3 } },
+        { "atSec": 0.3, "effect": { "type": "damage", "atkMul": 0.3 } },
+        { "atSec": 0.4, "effect": { "type": "damage", "atkMul": 0.3 } }
+      ]
+    },
+    {
+      "id": "mob_melee_basic_001",
+      "skillType": "basic",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 2 },
+      "timing": { "castDurationSec": 0.4, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 56 },
+      "timeline": [{ "atSec": 0.32, "effect": { "type": "damage", "atkMul": 1 } }]
+    },
+    {
+      "id": "mob_melee_damage_001",
+      "skillType": "damage",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 5 },
+      "timing": { "castDurationSec": 1.2, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 60 },
+      "timeline": [
+        { "atSec": 0.25, "effect": { "type": "damage", "atkMul": 0.45 } },
+        { "atSec": 0.6, "effect": { "type": "damage", "atkMul": 0.45 } },
+        { "atSec": 0.95, "effect": { "type": "damage", "atkMul": 0.45 } }
+      ]
+    },
+    {
+      "id": "mob_ranged_basic_001",
+      "skillType": "basic",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 1.6 },
+      "timing": { "castDurationSec": 0.35, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 220 },
+      "timeline": [{ "atSec": 0.28, "effect": { "type": "damage", "atkMul": 0.85 } }]
+    },
+    {
+      "id": "mob_ranged_damage_001",
+      "skillType": "damage",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 4 },
+      "timing": { "castDurationSec": 1.5, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 260 },
+      "timeline": [
+        { "atSec": 0.4, "effect": { "type": "damage", "atkMul": 0.55 } },
+        { "atSec": 0.95, "effect": { "type": "damage", "atkMul": 0.55 } }
+      ]
+    }
+  ]
+}

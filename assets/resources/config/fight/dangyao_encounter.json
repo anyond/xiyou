@@ -1,0 +1,106 @@
+{
+  "version": 3,
+  "mode": "dangyao",
+  "_doc": "荡妖：五区对应 1～20、21～40…怪等级先按主角±偏移再钳到区内；每区 spawn 池与 backgroundKey 不同。autoSelectZoneByPlayerLevel=true 且未填 preferred 时，每 20 级自动进对应 zoneIndex。unlockMinPlayerLevel 控制解锁；主线可后续改解锁来源。",
+  "autoSelectZoneByPlayerLevel": true,
+  "firstWaveSpawnDelaySec": 2,
+  "nextWaveGapSec": 1.2,
+  "mobLevel": {
+    "offsetMin": -3,
+    "offsetMax": 3,
+    "minMonsterLevel": 1
+  },
+  "tierByHeroLevel": {
+    "allNormalMaxHeroLevel": 10,
+    "rampEndHeroLevel": 40,
+    "eliteWeightAtEnd": 0.38,
+    "championWeightAtEnd": 0.12
+  },
+  "zones": [
+    {
+      "id": "dy_zone_01",
+      "zoneIndex": 1,
+      "displayName": "青溪野（1～20级）",
+      "unlockMinPlayerLevel": 1,
+      "monsterLevelClampMin": 1,
+      "monsterLevelClampMax": 20,
+      "backgroundKey": "fight_bg_dangyao_zone_01",
+      "spawn": {
+        "countMin": 1,
+        "countMax": 3,
+        "pool": [
+          { "prefabKey": "melee", "archetypeId": "melee", "weight": 2 },
+          { "prefabKey": "ranged", "archetypeId": "ranged", "weight": 1 }
+        ]
+      }
+    },
+    {
+      "id": "dy_zone_02",
+      "zoneIndex": 2,
+      "displayName": "幽谷径（21～40级）",
+      "unlockMinPlayerLevel": 21,
+      "monsterLevelClampMin": 21,
+      "monsterLevelClampMax": 40,
+      "backgroundKey": "fight_bg_dangyao_zone_02",
+      "spawn": {
+        "countMin": 1,
+        "countMax": 3,
+        "pool": [
+          { "prefabKey": "melee", "archetypeId": "melee", "weight": 1 },
+          { "prefabKey": "ranged", "archetypeId": "ranged", "weight": 2 }
+        ]
+      }
+    },
+    {
+      "id": "dy_zone_03",
+      "zoneIndex": 3,
+      "displayName": "断云崖（41～60级）",
+      "unlockMinPlayerLevel": 41,
+      "monsterLevelClampMin": 41,
+      "monsterLevelClampMax": 60,
+      "backgroundKey": "fight_bg_dangyao_zone_03",
+      "spawn": {
+        "countMin": 2,
+        "countMax": 4,
+        "pool": [
+          { "prefabKey": "melee", "archetypeId": "melee", "weight": 2 },
+          { "prefabKey": "ranged", "archetypeId": "ranged", "weight": 1 }
+        ]
+      }
+    },
+    {
+      "id": "dy_zone_04",
+      "zoneIndex": 4,
+      "displayName": "赤焰原（61～80级）",
+      "unlockMinPlayerLevel": 61,
+      "monsterLevelClampMin": 61,
+      "monsterLevelClampMax": 80,
+      "backgroundKey": "fight_bg_dangyao_zone_04",
+      "spawn": {
+        "countMin": 2,
+        "countMax": 4,
+        "pool": [
+          { "prefabKey": "ranged", "archetypeId": "ranged", "weight": 2 },
+          { "prefabKey": "melee", "archetypeId": "melee", "weight": 1 }
+        ]
+      }
+    },
+    {
+      "id": "dy_zone_05",
+      "zoneIndex": 5,
+      "displayName": "天墟外（81～100级）",
+      "unlockMinPlayerLevel": 81,
+      "monsterLevelClampMin": 81,
+      "monsterLevelClampMax": 100,
+      "backgroundKey": "fight_bg_dangyao_zone_05",
+      "spawn": {
+        "countMin": 2,
+        "countMax": 5,
+        "pool": [
+          { "prefabKey": "melee", "archetypeId": "melee", "weight": 1 },
+          { "prefabKey": "ranged", "archetypeId": "ranged", "weight": 1 }
+        ]
+      }
+    }
+  ]
+}

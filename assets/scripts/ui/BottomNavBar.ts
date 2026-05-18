@@ -1,15 +1,19 @@
 /**
- * 底栏五键：挂在 `BottomNav`，与同级 `MainPages` 切页；子按钮需自带 `cc.Button`，用 CLICK 绑定。
- * 选中态：CloseIcon 子节点或 `closeSpriteFrame` 换 Icon；Fight 二次点击逻辑见 `onNavTap`。
+ * 底栏导航：挂在场景里的 `BottomNav` 节点上，与同级 `MainPages` 联动切页。
  */
 import { _decorator, Button, Component, Label, Layout, Node, Size, Sprite, SpriteFrame, UITransform } from 'cc';
+import { FightBattleEntryContext } from '../fight/FightBattleEntryContext';
 import { FightStageController } from '../fight/FightStageController';
+
 const { ccclass, property } = _decorator;
 
+// 单个底栏按钮：按钮节点名 → 对应要显示的页面节点名（均为 MainPages 下的子节点名）
 type NavEntry = { btn: string; page: string };
 
 @ccclass('BottomNavBar')
 export class BottomNavBar extends Component {
+    // --- Inspector 可配：场景节点名 / 资源引用（改 Prefab 结构时主要改这里）---
+
     @property({ tooltip: '与 BottomNav 同级的页面容器节点名' })
     mainPagesNodeName = 'MainPages';
 
@@ -45,6 +49,17 @@ export class BottomNavBar extends Component {
     @property({ tooltip: '按钮子节点：关闭图标节点名（可选，与 closeSpriteFrame 二选一）' })
     navCloseChildName = 'CloseIcon';
 
+    @property({
+        tooltip:
+            '底栏按钮节点名：根据子节点 UIT 外包扩展点击区（解决图标凸出导航条后上半截点不到、事件穿透到下层页）',
+    })
+    expandHitByChildrenButtonName = 'BtnFight';
+
+    @property({ tooltip: '扩展点击区相对子节点外包盒的边距（像素）' })
+    expandHitPaddingPx = 12;
+
+    // --- 固定导航表（编译期常量；若要动态增删页需改成可配置或运行时组装）---
+
     private readonly nav: NavEntry[] = [
         { btn: 'BtnCamp', page: 'PageCamp' },
         { btn: 'BtnSkills', page: 'PageSkills' },
@@ -53,14 +68,30 @@ export class BottomNavBar extends Component {
         { btn: 'BtnShop', page: 'PageShop' },
     ];
 
+    // --- 运行时状态 ---
+
+    /** MainPages 根节点缓存 */
     private pagesRoot: Node | null = null;
+    /** 已绑定点击的按钮节点，用于等分宽度 */
     private readonly boundButtons: Node[] = [];
+    /** 上次记录的底栏总宽，用于避免每帧无意义 setContentSize */
     private lastNavWidth = -1;
+    /** 各按钮 Icon 的原始 SpriteFrame，切「关闭态」图后要能还原 */
     private readonly originalIconFrames = new Map<string, SpriteFrame | null>();
+    /** PageFight 里 Label 的初始文案，只在首次读到时缓存 */
     private originalFightPageText: string | null = null;
+    /** 当前激活的页面名（MainPages 子节点 name） */
     private currentPageName: string | null = null;
+    /**
+     * 底栏视觉模式：`selected` = 当前页对应按钮高亮；`allNormal` = 全部显示未选中样式（例如启动时）。
+     */
     private currentStripMode: 'selected' | 'allNormal' = 'allNormal';
+    /**
+     * 荡妖二次态：已在 PageFight 时第一次点「荡妖」后为 true，用于区分「仅选中」与「已点开始荡妖」。
+     * 与 `applyTabVisuals` 里 BtnFight 的特殊判断联动。
+     */
     private fightArmed = false;
+    /** 每个按钮名 → 点击回调，供 onDestroy 里按名解绑，避免泄漏或重复绑定 */
     private readonly _navClickByBtn = new Map<string, () => void>();
 
     onLoad() {
@@ -73,10 +104,34 @@ export class BottomNavBar extends Component {
 
     /** 已在荡妖页时首次点荡妖 → 进入「开始荡妖」，通知战斗舞台开始右移 */
     private notifyFightMarchStart() {
+        FightBattleEntryContext.beginDangyao('PageFight');
         const page = this.pagesRoot?.getChildByName('PageFight');
         page?.getComponentInChildren(FightStageController)?.startMarch();
     }
 
+    /**
+     * 战败关闭弹窗：回到本次战斗入口（未 armed、舞台 reset、主角复活）。
+     * @param entryPageName 留空则用 `FightBattleEntryContext`（荡妖 PageFight / 副本 PageAdventure 等）
+     */
+    exitFightToEntryAfterDefeat(entryPageName?: string) {
+        const target = entryPageName?.trim() || FightBattleEntryContext.entryPageName || this.resetPageName;
+        this.fightArmed = false;
+
+        const root = this.pagesRoot;
+        if (!root) return;
+
+        const fightPage = root.getChildByName('PageFight');
+        if (fightPage) {
+            this.invokeResetHooks(fightPage);
+        }
+
+        this.showPage(target, { startupDefault: true });
+    }
+
+    /**
+     * 组件销毁时必须 off 掉 on 注册的点击，否则切场景后仍可能收到事件或持有无效引用。
+     * `Button.EventType.CLICK` 与注册时传入的 `this` 作上下文，须与 on 时一致。
+     */
     onDestroy() {
         for (const [btnName, handler] of this._navClickByBtn) {
             const n = this.node.isValid ? this.node.getChildByName(btnName) : null;
@@ -88,10 +143,15 @@ export class BottomNavBar extends Component {
         this._navClickByBtn.clear();
     }
 
+    /** 底栏宽度会随窗口变化时，每帧尝试均分按钮宽度（内部有宽度变化检测，不会每帧乱 set） */
     update() {
         this.updateButtonWidths();
     }
 
+    /**
+     * 为 nav 表里每个按钮找 `Button`，绑定到统一入口 `onNavTap(page)`。
+     * 使用箭头函数包一层 `( ) => this.onNavTap(page)` 以固定各按钮对应的 page 闭包值。
+     */
     private bindNavButtons() {
         this.boundButtons.length = 0;
         this._navClickByBtn.clear();
@@ -120,6 +180,13 @@ export class BottomNavBar extends Component {
         }
     }
 
+    /**
+     * 导航点击主状态机（与 `fightArmed` / `currentStripMode` 强相关）：
+     * 1) 已在 PageFight 且未 armed：武装 + 换视觉 + 通知战斗开始位移；
+     * 2) 再点当前已选中的 tab：重置到 resetPage（默认荡妖）；
+     * 3) 从其它页点回 Fight：先重置 Fight 页再按后续逻辑走；
+     * 4) 其它：清 armed、切页。
+     */
     private onNavTap(targetPage: string) {
         const isFight = targetPage === 'PageFight';
 
@@ -154,6 +221,10 @@ export class BottomNavBar extends Component {
         if (first) this.showPage(first.page, { startupDefault: true });
     }
 
+    /**
+     * 只激活 `pageName` 对应子页，其余 `MainPages` 子节点 active=false。
+     * `opts.startupDefault`：首次进场景时是否强制底栏「全未选中」视觉（见 `showCloseVisualOnStartup`）。
+     */
     private showPage(pageName: string, opts?: { startupDefault?: boolean }) {
         if (!this.pagesRoot) return;
         for (const child of this.pagesRoot.children) {
@@ -164,6 +235,7 @@ export class BottomNavBar extends Component {
         this.applyTabVisuals(pageName, stripAllNormal ? 'allNormal' : 'selected');
     }
 
+    /** 回到 reset 页并触发子树里可选的 `resetToInitialState()`（鸭子类型，无接口约束） */
     private resetFightPageToInitialState() {
         const root = this.pagesRoot;
         if (!root) return;
@@ -177,6 +249,10 @@ export class BottomNavBar extends Component {
         this.invokeResetHooks(page);
     }
 
+    /**
+     * 遍历子树组件，若存在 `resetToInitialState` 方法则调用。
+     * `(comp as unknown as { ... })`：TS 不识别动态方法名时的窄化写法，运行时仍靠 typeof 检查。
+     */
     private invokeResetHooks(pageNode: Node) {
         const components = pageNode.getComponentsInChildren(Component);
         for (const comp of components) {
@@ -187,6 +263,10 @@ export class BottomNavBar extends Component {
         }
     }
 
+    /**
+     * 根据选中页与条带模式，切换五个按钮的 Icon / CloseIcon / Label / Fight 额外图标显隐。
+     * 分支：优先 CloseIcon 子节点方案；否则用 `closeSpriteFrame` 换主 Icon；再否则尽量保持原样。
+     */
     private applyTabVisuals(selectedPage: string, stripMode: 'selected' | 'allNormal') {
         this.currentStripMode = stripMode;
         for (const { btn, page } of this.nav) {
@@ -234,6 +314,7 @@ export class BottomNavBar extends Component {
         this.updateFightPageLabelBySelection(selectedPage, stripMode);
     }
 
+    /** PageFight 内提示文案：武装后显示「开始荡妖」，否则恢复进场景时缓存的原文 */
     private updateFightPageLabelBySelection(selectedPage: string, stripMode: 'selected' | 'allNormal') {
         const root = this.pagesRoot;
         if (!root) return;
@@ -251,6 +332,7 @@ export class BottomNavBar extends Component {
         target.string = fightSelected ? this.fightPageSelectedText : (this.originalFightPageText ?? target.string);
     }
 
+    /** 优先同名子节点上的 Label；否则退化为子树中第一个 Label */
     private resolveLabelTarget(btnNode: Node): { node: Node | null; label: Label | null } {
         const namedNode = btnNode.getChildByName(this.navLabelChildName);
         const namedLabel = namedNode?.getComponent(Label) ?? null;
@@ -265,6 +347,7 @@ export class BottomNavBar extends Component {
         return { node: null, label: null };
     }
 
+    /** 在页面子树中解析 Fight 页顶栏文案用 Label */
     private resolveLabelInPage(pageNode: Node): Label | null {
         const byName = pageNode.getChildByPath(this.fightPageLabelNodeName) ?? pageNode.getChildByName(this.fightPageLabelNodeName);
         const byNameLabel = byName?.getComponent(Label) ?? null;
@@ -272,6 +355,10 @@ export class BottomNavBar extends Component {
         return pageNode.getComponentInChildren(Label);
     }
 
+    /**
+     * 底栏变宽时把每个按钮 UITransform 宽度均分；高度沿用按钮自身或整条导航高度。
+     * 若有 `Layout` 组件则 `updateLayout(true)` 强制刷新布局。
+     */
     private updateButtonWidths() {
         const navUI = this.node.getComponent(UITransform);
         if (!navUI || this.boundButtons.length === 0) return;
@@ -288,9 +375,56 @@ export class BottomNavBar extends Component {
             if (!ui) continue;
             const h = ui.height > 1 ? ui.height : navH;
             ui.setContentSize(new Size(each, h));
+            this.expandTabHitAreaToCoverChildren(btn, navH, each);
         }
 
         const layout = this.node.getComponent(Layout);
         if (layout) layout.updateLayout(true);
+    }
+
+    /**
+     * 子节点 Icon 等常凸出在底栏条高度之外；Button 命中盒默认等于按钮节点 UITransform，
+     * 凸出区域点击会穿透到下层页面。此处用子节点外包盒扩大 UITransform（宽度不小于均分格宽）。
+     */
+    private expandTabHitAreaToCoverChildren(btnNode: Node, navStripHeight: number, cellWidth: number) {
+        const name = this.expandHitByChildrenButtonName;
+        if (!name || btnNode.name !== name) return;
+
+        const selfUi = btnNode.getComponent(UITransform);
+        if (!selfUi) return;
+
+        let minX = Number.POSITIVE_INFINITY;
+        let minY = Number.POSITIVE_INFINITY;
+        let maxX = Number.NEGATIVE_INFINITY;
+        let maxY = Number.NEGATIVE_INFINITY;
+        let any = false;
+        const pad = this.expandHitPaddingPx;
+
+        for (const ch of btnNode.children) {
+            if (!ch.active) continue;
+            const uit = ch.getComponent(UITransform);
+            if (!uit) continue;
+            const ap = uit.anchorPoint;
+            const sx = Math.abs(ch.scale.x) || 1;
+            const sy = Math.abs(ch.scale.y) || 1;
+            const w = uit.width * sx;
+            const h = uit.height * sy;
+            const px = ch.position.x;
+            const py = ch.position.y;
+            const left = px - ap.x * w;
+            const right = left + w;
+            const bottom = py - ap.y * h;
+            const top = bottom + h;
+            minX = Math.min(minX, left);
+            maxX = Math.max(maxX, right);
+            minY = Math.min(minY, bottom);
+            maxY = Math.max(maxY, top);
+            any = true;
+        }
+        if (!any) return;
+
+        const needW = Math.max(cellWidth, maxX - minX + 2 * pad);
+        const needH = Math.max(navStripHeight, maxY - minY + 2 * pad);
+        selfUi.setContentSize(new Size(needW, needH));
     }
 }

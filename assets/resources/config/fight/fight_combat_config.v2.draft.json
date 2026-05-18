@@ -1,0 +1,178 @@
+{
+  "version": 2,
+  "_readme": "统一技能表草案。运行时忽略键名以 _ 开头的字段。确认后替换 fight_combat_config.json 并改代码。",
+
+  "_architecture": {
+    "skillType": "分类标签：供 UI/装备词条筛选与默认规则使用，不单独决定技能逻辑；具体数值以 resolve 后为准。",
+    "baseVsRuntime": "skills[] 只存「基础版」；装备/Buff 通过 SkillModifier 在运行时合并，换装备时 invalidate 缓存并重新 resolve。",
+    "noScalingInJson": "不在 JSON 里写 bonusTimelineEntries；加段/改倍率/减 CD/加范围/眩晕等一律走 modifier 管线（见 _modifierOpsExample）。"
+  },
+  "_modifierOpsExample": [
+    { "op": "addTimelineEntry", "target": { "skillId": "hero_001_damage_001" }, "intervalAfterLastSec": 0.4, "castDurationAddSec": 0.4, "entry": { "effect": { "type": "damage", "atkMul": 0.9 } } },
+    { "op": "mulDamageAtkMul", "target": { "skillType": "damage" }, "mul": 1.15 },
+    { "op": "addCooldownSec", "target": { "skillId": "hero_001_move_001" }, "addSec": -2 },
+    { "op": "addTargetingForwardPx", "target": { "skillId": "hero_001_damage_002" }, "addPx": 120 },
+    { "op": "appendEffectOnDamageHit", "target": { "skillId": "hero_001_basic_001" }, "effect": { "type": "cc_stun", "durationSec": 3 } }
+  ],
+
+  "combatRules": {
+    "globalSkillCooldownSec": 1,
+    "rangeOrigin": "heroCenter",
+    "damageNumbersShowFullExpected": true,
+    "heroMoveSpeedPxPerSec": 200
+  },
+
+  "levelMul": {
+    "type": "linear",
+    "base": 1,
+    "incrementPerLevel": 0.06
+  },
+  "tierMul": {
+    "Normal": 1,
+    "Elite": 1.8,
+    "Champion": 3
+  },
+  "mobArchetypes": {
+    "melee": { "baseMaxHp": 100, "baseAtk": 10 },
+    "ranged": { "baseMaxHp": 80, "baseAtk": 12 }
+  },
+  "heroBase": {
+    "baseMaxHp": 500,
+    "baseAtk": 50
+  },
+  "heroBattle": {
+    "maxMp": 100,
+    "initialMp": 0,
+    "baseHastePercent": 0
+  },
+
+  "_heroSlotMapping": {
+    "_note": "代码阶段：FightHeroSkills / TopSkillGridClickBinder 与预制体对齐",
+    "SkillBasic": "hero_001_basic_001",
+    "SkillDamage": "hero_001_damage_001",
+    "SkillMove": "hero_001_move_001",
+    "_pending": "hero_001_damage_002 待第三战斗槽或扩展 UI 后绑定"
+  },
+
+  "skills": [
+    {
+      "id": "hero_001_basic_001",
+      "skillType": "basic",
+      "visualKey": "attack1",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 10, "cooldownSec": 0 },
+      "timing": { "castDurationSec": 0.5, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 100 },
+      "timeline": [
+        { "atSec": 0.4, "effect": { "type": "damage", "atkMul": 1 } }
+      ],
+      "scaling": null
+    },
+    {
+      "id": "hero_001_damage_001",
+      "skillType": "damage",
+      "visualKey": "attack2",
+      "resource": { "mpCost": 40, "mpGainOnComplete": 0, "cooldownSec": 0 },
+      "timing": { "castDurationSec": 2, "recoverySec": 0.1 },
+      "targeting": { "shape": "around", "radiusPx": 100 },
+      "timeline": [
+        { "atSec": 0.3, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 0.7, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 1.1, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 1.5, "effect": { "type": "damage", "atkMul": 0.9 } },
+        { "atSec": 1.9, "effect": { "type": "damage", "atkMul": 0.9 } }
+      ],
+      "scaling": null,
+      "_equipExample": "加 2 段：装备提供 2× addTimelineEntry(interval 0.4, castDurationAdd 0.4, atkMul 0.9)"
+    },
+    {
+      "id": "hero_001_damage_002",
+      "skillType": "damage",
+      "visualKey": "attack2",
+      "resource": { "mpCost": 40, "mpGainOnComplete": 0, "cooldownSec": 0 },
+      "timing": { "castDurationSec": 1, "recoverySec": 0.1 },
+      "targeting": { "shape": "forward", "forwardPx": 1000 },
+      "timeline": [
+        { "atSec": 0.2, "effect": { "type": "damage", "atkMul": 1.1 } },
+        { "atSec": 0.5, "effect": { "type": "damage", "atkMul": 1.2 } },
+        { "atSec": 0.9, "effect": { "type": "damage", "atkMul": 2 } }
+      ],
+      "scaling": null
+    },
+    {
+      "id": "hero_001_move_001",
+      "skillType": "move",
+      "visualKey": "attack1",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 10 },
+      "timing": { "castDurationSec": 0.5, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 100 },
+      "timeline": [
+        {
+          "atSec": 0,
+          "effect": {
+            "type": "move",
+            "distancePx": 200,
+            "speedMul": 2,
+            "pushEnemies": true
+          }
+        },
+        { "atSec": 0.1, "effect": { "type": "damage", "atkMul": 0.3 } },
+        { "atSec": 0.2, "effect": { "type": "damage", "atkMul": 0.3 } },
+        { "atSec": 0.3, "effect": { "type": "damage", "atkMul": 0.3 } },
+        { "atSec": 0.4, "effect": { "type": "damage", "atkMul": 0.3 } }
+      ],
+      "scaling": null
+    },
+
+    {
+      "id": "mob_melee_basic_001",
+      "skillType": "basic",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 2 },
+      "timing": { "castDurationSec": 0.4, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 56 },
+      "timeline": [
+        { "atSec": 0.32, "effect": { "type": "damage", "atkMul": 1 } }
+      ],
+      "scaling": null
+    },
+    {
+      "id": "mob_melee_damage_001",
+      "skillType": "damage",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 5 },
+      "timing": { "castDurationSec": 1.2, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 60 },
+      "timeline": [
+        { "atSec": 0.25, "effect": { "type": "damage", "atkMul": 0.45 } },
+        { "atSec": 0.6, "effect": { "type": "damage", "atkMul": 0.45 } },
+        { "atSec": 0.95, "effect": { "type": "damage", "atkMul": 0.45 } }
+      ],
+      "scaling": null
+    },
+    {
+      "id": "mob_ranged_basic_001",
+      "skillType": "basic",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 1.6 },
+      "timing": { "castDurationSec": 0.35, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 220 },
+      "timeline": [
+        { "atSec": 0.28, "effect": { "type": "damage", "atkMul": 0.85 } }
+      ],
+      "scaling": null
+    },
+    {
+      "id": "mob_ranged_damage_001",
+      "skillType": "damage",
+      "visualKey": "",
+      "resource": { "mpCost": 0, "mpGainOnComplete": 0, "cooldownSec": 4 },
+      "timing": { "castDurationSec": 1.5, "recoverySec": 0 },
+      "targeting": { "shape": "forward", "forwardPx": 260 },
+      "timeline": [
+        { "atSec": 0.4, "effect": { "type": "damage", "atkMul": 0.55 } },
+        { "atSec": 0.95, "effect": { "type": "damage", "atkMul": 0.55 } }
+      ],
+      "scaling": null
+    }
+  ]
+}
